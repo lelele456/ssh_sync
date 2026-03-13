@@ -1,0 +1,6 @@
+node_modules
+dist
+bin
+.DS_Store
+*.log
+.ssh-sync.ignore

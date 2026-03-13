@@ -1,0 +1,49 @@
+{
+  "name": "ssh-sync",
+  "version": "0.1.0",
+  "description": "Watch a local directory and sync meaningful changes to a remote host over SSH.",
+  "main": "dist/cli.js",
+  "bin": {
+    "ssh-sync": "dist/cli.js"
+  },
+  "type": "commonjs",
+  "engines": {
+    "node": ">=16.14"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "ts-node src/cli.ts",
+    "start": "node dist/cli.js",
+    "test": "ts-node --files test/run-tests.ts",
+    "package": "npm run build && node scripts/package.cjs",
+    "package:linux": "npm run build && node scripts/package.cjs --platform linux --arch x64 --output bin/ssh-sync-linux",
+    "package:macos": "npm run build && node scripts/package.cjs --platform darwin --arch arm64 --output bin/ssh-sync-macos",
+    "package:windows": "npm run build && node scripts/package.cjs --platform win32 --arch x64 --output bin/ssh-sync.exe"
+  },
+  "keywords": [
+    "ssh",
+    "sync",
+    "watch",
+    "cli",
+    "sftp"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "chokidar": "^4.0.3",
+    "commander": "^11.1.0",
+    "picomatch": "^4.0.3",
+    "ssh2-sftp-client": "^9.1.0",
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.70",
+    "pkg": "^5.8.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.3"
+  },
+  "pkg": {
+    "scripts": [
+      "dist/**/*.js"
+    ]
+  }
+}

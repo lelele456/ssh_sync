@@ -1,0 +1,10 @@
+host: dev-box
+remoteDir: /tmp
+root: .
+debounceMs: 1000
+hashAlgorithm: md5
+logLevel: info
+ignore:
+  - ".git/"
+  - "node_modules/"
+  - "*.log"
