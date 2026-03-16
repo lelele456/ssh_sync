@@ -7,14 +7,16 @@ const GLOBAL_CONFIG_FILE_NAME = "config.yml";
 
 const DEFAULT_GLOBAL_CONFIG_CONTENT = `# ssh-sync 全局默认配置
 # 仅在第一次运行时自动创建一次，后续不会覆盖你的修改。
+# remoteDir 更推荐写到各项目自己的 .ssh-sync.yml 中；
+# 如果你在这里设置 remoteDir，它会成为所有项目的默认值。
 
-remoteDir: /tmp
 debounceMs: 1000
 hashAlgorithm: md5
 logLevel: info
 
 # 你也可以在这里写默认 host / user / port / identityFile
 # host: my-server
+# remoteDir: /tmp
 # user: deploy
 # port: 22
 # identityFile: ~/.ssh/id_rsa

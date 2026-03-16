@@ -2,6 +2,7 @@
 import { Command } from "commander";
 
 import { runIgnoreAddCommand } from "./commands/ignore";
+import { runInitCommand } from "./commands/init";
 import { runWatchCommand } from "./commands/watch";
 import { LogLevel } from "./types";
 
@@ -9,6 +10,26 @@ async function main(): Promise<void> {
   const program = new Command();
 
   program.name("ssh-sync").description("Watch local files and sync meaningful changes to a remote SSH target.");
+
+  program
+    .command("init")
+    .description("Initialize project level config files in the current directory.")
+    .option("--root <dir>", "Project root directory. Defaults to the current working directory")
+    .option("--host <host>", "Write a default host into the new project config file")
+    .option("--remote-dir <dir>", "Write a remote parent directory into the new project config file")
+    .action(async (options: Record<string, string>) => {
+      try {
+        await runInitCommand({
+          root: options.root,
+          host: options.host,
+          remoteDir: options.remoteDir
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`ssh-sync init 执行失败: ${message}`);
+        process.exit(1);
+      }
+    });
 
   program
     .command("watch")

@@ -13,31 +13,11 @@ import {
 import { parseHostInput } from "../utils/hostInput";
 import { readProjectIgnoreFile } from "./projectIgnore";
 import { ensureGlobalConfigFile } from "./globalConfig";
+import { findProjectConfigPath } from "./projectConfig";
 import { DEFAULT_IGNORE_PATTERNS } from "../utils/ignore";
 import { Logger } from "../utils/logger";
 import { resolveRemoteRootDir } from "../utils/path";
 import { resolveSSHConfig } from "../utils/sshConfig";
-
-const DEFAULT_CONFIG_NAMES = [
-  "ssh-sync.yml",
-  "ssh-sync.yaml",
-  ".ssh-sync.yml",
-  ".ssh-sync.yaml"
-];
-
-async function findConfigPath(cwd: string): Promise<string | undefined> {
-  for (const name of DEFAULT_CONFIG_NAMES) {
-    const candidate = path.join(cwd, name);
-    try {
-      await fs.access(candidate);
-      return candidate;
-    } catch {
-      continue;
-    }
-  }
-
-  return undefined;
-}
 
 async function loadConfigFile(configPath?: string): Promise<ConfigFileShape> {
   if (!configPath) {
@@ -56,6 +36,25 @@ async function loadConfigFile(configPath?: string): Promise<ConfigFileShape> {
 interface LoadedConfigFile {
   path: string;
   config: ConfigFileShape;
+}
+
+function resolveRootInput(
+  cwd: string,
+  options: WatchCommandOptions,
+  localConfig: LoadedConfigFile | undefined,
+  globalConfig: LoadedConfigFile
+): string {
+  const rootFromConfig = pickConfigValue("root", localConfig, globalConfig);
+
+  if (options.root) {
+    return path.resolve(cwd, options.root);
+  }
+
+  if (rootFromConfig.value) {
+    return path.resolve(path.dirname(rootFromConfig.sourcePath ?? cwd), rootFromConfig.value);
+  }
+
+  return cwd;
 }
 
 function resolveNumber(rawValue: string | number | undefined, fallback: number): number {
@@ -114,21 +113,29 @@ export async function resolveConfig(
     path: globalConfigResult.path,
     config: await loadConfigFile(globalConfigResult.path)
   };
-  const discoveredConfigPath = options.config
+  let discoveredConfigPath = options.config
     ? path.resolve(cwd, options.config)
-    : await findConfigPath(cwd);
-  const localConfigFile = discoveredConfigPath
+    : await findProjectConfigPath(cwd);
+  let localConfigFile = discoveredConfigPath
     ? {
         path: discoveredConfigPath,
         config: await loadConfigFile(discoveredConfigPath)
       }
     : undefined;
-  const rootFromConfig = pickConfigValue("root", localConfigFile, globalConfigFile);
-  const rootInput = options.root
-    ? path.resolve(cwd, options.root)
-    : rootFromConfig.value
-      ? path.resolve(path.dirname(rootFromConfig.sourcePath ?? cwd), rootFromConfig.value)
-      : cwd;
+  let rootInput = resolveRootInput(cwd, options, localConfigFile, globalConfigFile);
+
+  if (!options.config) {
+    const rootConfigPath = await findProjectConfigPath(rootInput);
+    if (rootConfigPath && rootConfigPath !== discoveredConfigPath) {
+      discoveredConfigPath = rootConfigPath;
+      localConfigFile = {
+        path: rootConfigPath,
+        config: await loadConfigFile(rootConfigPath)
+      };
+      rootInput = resolveRootInput(cwd, options, localConfigFile, globalConfigFile);
+    }
+  }
+
   const hostFromConfig = pickConfigValue("host", localConfigFile, globalConfigFile);
   const rawHostInput = options.host ?? hostFromConfig.value;
   if (!rawHostInput) {
@@ -187,7 +194,7 @@ export async function resolveConfig(
     logLevel,
     hashAlgorithm,
     ignore,
-    configPath: discoveredConfigPath,
+    configPath: localConfigFile?.path,
     globalConfigPath: globalConfigResult.path,
     globalConfigCreated: globalConfigResult.created,
     projectIgnorePath: projectIgnore.path,

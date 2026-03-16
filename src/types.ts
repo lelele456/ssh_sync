@@ -25,6 +25,12 @@ export interface IgnoreCommandOptions {
   root?: string;
 }
 
+export interface InitCommandOptions {
+  root?: string;
+  host?: string;
+  remoteDir?: string;
+}
+
 export interface ConfigFileShape {
   host?: string;
   remoteDir?: string;
